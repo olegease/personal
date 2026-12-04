@@ -27,8 +27,26 @@ PUBLIC
 )
 add_library( app::vulkan ALIAS ${APP_MODULE_VULKAN} )
 
+find_package( glfw3 REQUIRED )
+
+set( APP_MODULE_GLFW ${APP}_glfw )
+add_library( ${APP_MODULE_GLFW} )
+target_sources( ${APP_MODULE_GLFW}
+PUBLIC
+    FILE_SET CXX_MODULES
+    BASE_DIRS "${CMAKE_CURRENT_SOURCE_DIR}"
+    FILES glfw.ixx
+#PRIVATE ${APP_IMPL_FILES}
+)
+target_link_libraries( ${APP_MODULE_GLFW}
+PRIVATE
+    glfw
+)
+add_library( app::glfw ALIAS ${APP_MODULE_GLFW} )
+
 add_executable( ${APP} main.cxx )
 target_link_libraries( ${APP}
 PRIVATE
     app::vulkan
+    app::glfw
 )
