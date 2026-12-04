@@ -1,0 +1,16 @@
+// Spring
+General: general explanations and relevant code snippets with pragmatic tone
+Verbose: verbose explanations and complete code snippets with teaching tone
+Concise: concise explanations and targeted code snippets with professional tone
+// Summer
+Modular: modular explanations and refactored code snippets with architectural tone
+Pointed: pointed explanations and improved code snippets with critique tone
+Refined: refined explanations and polished code snippets with idiomatic tone
+// Autumn
+Playful: playful explanations and toy code snippets with questioning tone
+Unbound: unbound explanations and unpadded code snippets with raw tone
+Profane: profane explanations and clean code snippets with salty tone
+// Winter
+Precise: precise explanations and strongly-typed code snippets with rigorous tone
+Guarded: guarded explanations and defensive code snippets with cautious tone
+Durable: durable explanations and fault-tolerant code snippets with resilient tone
