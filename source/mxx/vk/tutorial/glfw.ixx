@@ -9,6 +9,8 @@ import std;
 export namespace app::glfw {
     struct Guard {
         Guard( ) {
+            // TODO
+            glfwInitHint( GLFW_PLATFORM, GLFW_PLATFORM_X11 );
             if ( not glfwInit( )) { throw std::runtime_error{ "app::glfw3: failed to initialize" }; }
         }
         ~Guard( ) {
@@ -17,18 +19,20 @@ export namespace app::glfw {
     };
 
     struct Window {
+        using ExtensionList = std::vector< char const * >;
         GLFWwindow *window{ };
 
         Window( );
 
-        auto required_instance_extensions( ) const -> std::vector< char const * >;
+        auto required_instance_extensions( ) const -> ExtensionList;
 
         template <typename Callback, typename ...Args>
         requires std::invocable< Callback &, Args &... >
-        void run( Callback &&callback, Args &&...args ) {
-            while (not glfwWindowShouldClose( window )) {
+        void run( Callback &&callback, Args &&...args ) const {
+            while ( not glfwWindowShouldClose( window )) {
                 glfwPollEvents( );
                 std::invoke( callback, args... );
+                std::this_thread::sleep_for( std::chrono::milliseconds( 20 ));
             }
         }
 
@@ -40,20 +44,13 @@ export namespace app::glfw {
         window = glfwCreateWindow( 800, 600, "Vulkan Tutorial", nullptr, nullptr );
     }
 
-    auto Window::required_instance_extensions( ) const -> std::vector< char const * > {
+    auto Window::required_instance_extensions( ) const -> ExtensionList {
         using Count = std::uint32_t;
         Count extCount{ };
-        auto extNames = glfwGetRequiredInstanceExtensions( &extCount );
+        auto extNameList = glfwGetRequiredInstanceExtensions( &extCount );
 
-        if ( not extCount ) { throw std::runtime_error{ "app::glfw: zero extension name list" }; }
+        if ( not extNameList or not extCount ) { throw std::runtime_error{ "app::glfw: failed extension name list" }; }
 
-        std::vector< char const * > extVector;
-        extVector.reserve( extCount );
-
-        for ( Count i = 0; i < extCount; ++i ) {
-            extVector.push_back( extNames[i] );
-        }
-
-        return extVector;
+        return ExtensionList{ std::from_range, std::span{ extNameList, extCount }};
     }
 } // namespace `app::glfw`

@@ -20,6 +20,7 @@ PUBLIC
 target_compile_definitions( ${APP_MODULE_VULKAN}
 PUBLIC
     VULKAN_HPP_NO_STRUCT_CONSTRUCTORS
+    VK_USE_PLATFORM_XLIB_KHR
 )
 target_link_libraries( ${APP_MODULE_VULKAN}
 PUBLIC

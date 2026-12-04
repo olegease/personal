@@ -4,10 +4,13 @@ import app.glfw;
 
 using std::println;
 
-namespace app {
-
+namespace {
     constexpr int Exit_Success = 0;
     constexpr int Exit_Failure = 1;
+}
+
+namespace app {
+
 
     class App {
         glfw::Guard guardGLFW;
@@ -15,9 +18,8 @@ namespace app {
         vk::raii::Context context;
         vk::raii::Instance instance{ nullptr };
         void init_Vk( );
-        void create_Instance( );
-        void loop( );
-        void clean( );
+        auto create_Instance( ) const -> vk::raii::Instance;
+        void loop( ) const;
     public:
         void run( );
     };
@@ -36,10 +38,14 @@ int main( ) try {
     app.run( );
 
     return Exit_Success;
-} catch ( std::exception const &e ) {
-    println( "std::exception: {}", e.what( ));
+} catch ( vk::SystemError const &e ) {
+    println( std::cerr, "vk::SystemError: {}", e.what( ));
 
-    return app::Exit_Failure;
+    return Exit_Failure;
+} catch ( std::exception const &e ) {
+    println( std::cerr, "std::exception: {}", e.what( ));
+
+    return Exit_Failure;
 }
 
 namespace app {
@@ -49,36 +55,50 @@ namespace app {
         loop( );
     }
     // App private implementation
-    void App::loop( ) {
+    void App::loop( ) const {
         window.run( []{} );
     }
 
-    void App::create_Instance( ) {
+    auto App::create_Instance( ) const -> vk::raii::Instance {
         static constexpr vk::ApplicationInfo infoApp{
             .pApplicationName = "Vulkan Tutorial",
             .apiVersion = vk::ApiVersion14
         };
-        auto extRequiredList = window.required_instance_extensions( );
-        auto extSupportedList = context.enumerateInstanceExtensionProperties( );
+        auto const extRequireList = window.required_instance_extensions( );
+        auto const extSupportList = context.enumerateInstanceExtensionProperties( );
 
-        for ( auto const& extRequired : extRequiredList ) {
-            if ( std::ranges::none_of( extSupportedList, [&extRequired]( auto const &extSupported ) {
-                return std::string_view{ extRequired } == std::string_view{ extSupported.extensionName };
-            })) {
-                throw std::runtime_error{ std::format( "app: Required GLFW extension is not supported: {}", extRequired )};
+        auto throw_unsupported = []( auto const &requireList, auto const &supportList, auto proj, std::string_view prepend = "" ) {
+            auto unsupportedIt = std::ranges::find_if_not( requireList, [&]( auto const &require ) {
+                return std::ranges::contains( supportList, std::string_view{ require }, [&]( auto const &support ) {
+                    return std::string_view{ std::invoke( proj, support )};
+                });
+            });
+
+            if ( unsupportedIt != std::ranges::end( requireList )) {
+                throw std::runtime_error{ std::format( "app: {} unsupported: {}", prepend, *unsupportedIt )};
             }
-        }
+        };
+
+        throw_unsupported( extRequireList, extSupportList, &vk::ExtensionProperties::extensionName, "Required GLFW extension" );
+
+        auto const layerRequireList = glfw::Window::ExtensionList{ "VK_LAYER_KHRONOS_validation" };
+        auto const layerSupportList = context.enumerateInstanceLayerProperties( );
+
+        throw_unsupported( layerRequireList, layerSupportList, &vk::LayerProperties::layerName, "Requred Vulkan layer" );
 
         vk::InstanceCreateInfo infoInstance{
             .pApplicationInfo = &infoApp,
-            .enabledExtensionCount = static_cast< std::uint32_t >( extRequiredList.size( )),
-            .ppEnabledExtensionNames = extRequiredList.data( ),
+            .enabledLayerCount = static_cast< std::uint32_t >( layerRequireList.size( )),
+            .ppEnabledLayerNames = layerRequireList.data( ),
+            .enabledExtensionCount = static_cast< std::uint32_t >( extRequireList.size( )),
+            .ppEnabledExtensionNames = extRequireList.data( ),
         };
-        instance = vk::raii::Instance( context, infoInstance );
+
+        return vk::raii::Instance{ context, infoInstance };
     }
 
     void App::init_Vk( ) {
-        create_Instance( );
+        instance = create_Instance( );
     }
 
 }
